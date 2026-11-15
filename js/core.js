@@ -74,7 +74,8 @@
 
   function modal(title, content, opts) {
     opts = opts || {};
-    const close = () => { back.remove(); document.removeEventListener('keydown', esc); opts.onClose && opts.onClose(); };
+    const close = () => { back.remove(); document.removeEventListener('keydown', esc); window.removeEventListener('hashchange', nav); opts.onClose && opts.onClose(); };
+    const nav = () => { if (!opts.locked) close(); };   // al cambiar de pestaña (o «atrás») el detalle no se queda encima
     const esc = (e) => { if (e.key === 'Escape' && !opts.locked) close(); };
     const box = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
       h('div', { class: 'modal-head' }, h('h3', { class: 'serif' }, title), opts.locked ? null : h('button', { class: 'icon-btn', 'aria-label': 'Cerrar', onclick: close }, '✕')),
@@ -82,6 +83,7 @@
     const back = h('div', { class: 'backdrop', onclick: (e) => { if (e.target === back && !opts.locked) close(); } }, box);
     document.body.append(back);
     document.addEventListener('keydown', esc);
+    window.addEventListener('hashchange', nav);
     return { close, el: box };
   }
 

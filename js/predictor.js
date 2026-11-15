@@ -125,7 +125,7 @@
     const nVal = allSel().filter((s) => s.hasModel && s.ev * 100 >= 3).length;
     root.append(h('span', { class: 'eyebrow' }, 'Predictor deportivo'), h('h1', { class: 'serif' }, 'Cuotas, probabilidades y ', h('em', {}, 'valor'), '.'),
       h('p', { class: 'lead' }, 'Compara las cuotas de varias casas, quita su margen, estima la probabilidad real con el histórico de cada equipo y marca dónde el precio parece mejor que el riesgo. No apuesta por ti.'),
-      events.length ? h('div', { class: 'kpis' }, [[events.length, 'partidos próximos'], [nBooks(), 'casas comparadas'], [Object.keys(fits).filter((k) => fits[k]).length, 'ligas modeladas'], [nVal, 'selecciones con EV ≥ 3 %']].map(([n, l]) => h('div', { class: 'stat' }, h('b', {}, String(n)), h('span', {}, l)))) : null,
+      events.length ? h('div', { class: 'kpis' }, [[events.length, 'partidos próximos'], [nBooks(), 'casas comparadas'], [Object.keys(fits).filter((k) => fits[k]).length, 'ligas modeladas'], [nVal, 'selecciones con EV ≥ 3 %']].map(([n, l]) => h('div', { class: 'stat' }, h('b', {}, String(n)), h('span', {}, l)))) :'',
       evidence(), foreignNote(),
       body);
     draw(); return root;

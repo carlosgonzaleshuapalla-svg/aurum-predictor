@@ -332,15 +332,26 @@ function build(dist) {
   try { old = JSON.parse(fs.readFileSync(stPath, 'utf8')) || {}; } catch (e) { /* primera vez */ }
   const cur = {}; items.forEach((it) => { cur[it.url] = { sl: slugs[it.lg.id], ln: it.lg.name, h: it.e.h, a: it.e.a, ko: it.e.ko }; });
   const merged = Object.assign({}, old, cur);
-  for (const u of Object.keys(merged)) if (!(Date.parse(merged[u].ko) > now - 120 * 864e5)) delete merged[u];
-  try { fs.mkdirSync(path.dirname(stPath), { recursive: true }); fs.writeFileSync(stPath, JSON.stringify(merged)); } catch (e) { /* solo pierde el recuerdo */ }
+  // Una sola vez: recupera las URLs de partidos jugados antes de que existiera este recuerdo, a partir de los resultados
+  // (la fecha del resultado es UTC y la de la URL es de Lima: puede ser ese día o el anterior, se dejan las dos).
+  if (!merged._meta) {
+    const prev = (d) => new Date(Date.parse(d + 'T12:00Z') - 864e5).toISOString().slice(0, 10), lim = new Date(now - 21 * 864e5).toISOString().slice(0, 10);
+    M.results.forEach((r) => {
+      if (!lgOk.has(r.lg) || !(r.d >= lim)) return;
+      for (const d of [r.d, prev(r.d)]) { const u = slugs[r.lg] + '-' + slugify(r.h) + '-vs-' + slugify(r.a) + '-' + d; if (!merged[u]) merged[u] = { sl: slugs[r.lg], ln: lgById[r.lg].name, h: r.h, a: r.a, ko: d + 'T17:00Z', day: 1 }; }
+    });
+    merged._meta = { ko: '9999-01-01T00:00Z', bf: asOf };
+  }
+  for (const u of Object.keys(merged)) if (!(Date.parse(merged[u].ko) > now - 45 * 864e5)) delete merged[u];
+  // El recuerdo se publica con el sitio (data/seo_matches.json): el workflow lo baja de la web antes de construir, así no depende de la caché.
+  for (const f of [stPath, path.join(dist, 'data', 'seo_matches.json')]) { try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(merged)); } catch (e) { /* solo pierde el recuerdo */ } }
   let stubs = 0;
   for (const u of Object.keys(merged)) {
-    if (cur[u]) continue;
+    if (cur[u] || u === '_meta') continue;
     const m = merged[u], dir = path.join(mDir, u); fs.mkdirSync(dir, { recursive: true });
     const lgLink = Object.values(slugs).includes(m.sl) ? '<a href="../../ligas/' + m.sl + '/" style="text-decoration:underline">' + esc(m.ln) + '</a>' : esc(m.ln);
     const body = '<p class="muted"><a href="../../ligas/" style="text-decoration:underline">Ligas</a> › ' + lgLink + '</p>\n<h1>' + esc(m.h) + ' vs ' + esc(m.a) + ': partido ya jugado</h1>\n' +
-      '<p>El partido <b>' + esc(m.h) + ' – ' + esc(m.a) + '</b> de ' + esc(m.ln) + ' (' + esc(limaWhen(m.ko)) + ', hora de Lima) ya se jugó, así que dejó de tener pronóstico.</p>\n' +
+      '<p>El partido <b>' + esc(m.h) + ' – ' + esc(m.a) + '</b> de ' + esc(m.ln) + ' ' + (m.day ? '' : '(' + esc(limaWhen(m.ko)) + ', hora de Lima) ') + 'ya se jugó, así que dejó de tener pronóstico.</p>\n' +
       '<p>Mira los <a href="../../pronosticos-hoy/" style="text-decoration:underline">pronósticos de hoy</a>, los de <a href="../../pronosticos-manana/" style="text-decoration:underline">mañana</a>, los próximos partidos de ' + lgLink + ' o el <a href="../../informes/" style="text-decoration:underline">informe semanal</a> con los aciertos y fallos del modelo.</p>\n';
     fs.writeFileSync(path.join(dir, 'index.html'), shell({ title: m.h + ' vs ' + m.a + ': partido ya jugado | Aurum Predictor', desc: 'Este partido ya se jugó. Consulta los pronósticos de hoy y mañana.', canonical: SITE + '/partidos/' + u + '/', depth: 2, robots: 'noindex,follow', ...head,
       crumbs: [['Inicio', SITE + '/'], ['Ligas', SITE + '/ligas/'], [m.h + ' vs ' + m.a, SITE + '/partidos/' + u + '/']], body })); stubs++;

@@ -37,7 +37,6 @@ jobs:
             data/raw
             data/raw_espn
             data/raw_players
-            data/seo_matches.json
           key: descargas-${{ steps.mes.outputs.m }}-${{ github.run_id }}
           restore-keys: |
             descargas-${{ steps.mes.outputs.m }}-
@@ -57,7 +56,6 @@ jobs:
             data/raw
             data/raw_espn
             data/raw_players
-            data/seo_matches.json
           key: descargas-${{ steps.mes.outputs.m }}-${{ github.run_id }}
       - name: Cuotas de The Odds API (opcional)
         if: ${{ vars.PUBLICAR_ODDS_API == 'true' }}   # sin secret, la herramienta se omite sola
@@ -82,6 +80,9 @@ jobs:
           if [ "$PUB_CON_DK" = "true" ]; then ARGS="$ARGS --con-draftkings"; fi
           if [ "$PUB_SIN_ESCUDOS" = "true" ]; then ARGS="$ARGS --sin-escudos"; fi
           python tools/build_site.py $ARGS
+      - name: Recordar los partidos ya publicados (evita 404 en Google)
+        continue-on-error: true
+        run: curl -fsS --max-time 60 https://aurum-predictor.com/data/seo_matches.json -o data/seo_matches.json || rm -f data/seo_matches.json
       - name: Páginas por liga, sitemap y robots (para buscadores)
         continue-on-error: true   # si esto falla, la web principal se publica igual
         run: node tools/build_seo.js
