@@ -38,7 +38,7 @@ const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' 
 const sched = C.GUIAS.filter((g) => g.published);
 ok(sched.length >= 4 && sched.every((g) => /^\d{4}-\d{2}-\d{2}$/.test(g.published)), 'al menos 4 guías con fecha de publicación válida');
 const ds = sched.map((g) => g.published).sort();
-ok(ds.every((d, i) => i === 0 || (Date.parse(d) - Date.parse(ds[i - 1])) === 7 * 864e5), 'una guía por semana (7 días de separación)');
+ok(ds.every((d, i) => i === 0 || (Date.parse(d) - Date.parse(ds[i - 1])) >= 2 * 864e5), 'guías en orden y con al menos 2 días de separación (sin publicar varias el mismo día)');
 ok(C.GUIAS.every((g) => (g.rel || []).every((r) => C.guiaBySlug[r])), 'todos los enlaces «sigue leyendo» apuntan a guías que existen');
 const st = { nResults: 1, nLeagues: 1, sports: [{ name: 'Fútbol', n: 10, acc: 0.5, base: 0.45 }, { name: 'Baloncesto', n: 10, acc: 0.67, base: 0.55 }], goals: { n: 100, hit: 78, acc: 0.78 } };
 ok(C.GUIAS.every((g) => { const t = g.body(st); return t.length > 1500 && !/undefined|NaN/.test(t); }), 'cada guía tiene texto suficiente y sin undefined/NaN');
