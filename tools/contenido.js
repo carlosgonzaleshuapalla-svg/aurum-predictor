@@ -392,6 +392,7 @@ ${st.sports.map((s) => `<tr><td>${s.name}</td><td class="r"><b>${pc(s.acc, 1)}</
   },
 ];
 
+GUIAS.push(...require('./guias_extra')); // lote programado de diciembre (cada guía lleva su fecha «published»)
 const guiaBySlug = Object.fromEntries(GUIAS.map((g) => [g.slug, g]));
 
 // páginas informativas
